@@ -54,8 +54,8 @@ function reviewAccounts(users, { signInsKnown = false, mfa = null, passwordMaxAg
       continue;
     }
 
+    const last = lastSignIn(user);
     if (idle) {
-      const last = lastSignIn(user);
       if (!last) {
         if (daysSince(user.createdDateTime || now, now) > IDLE_DAYS) {
           idle.push(person(user, 'Nunca ha iniciado sesión'));
@@ -73,7 +73,8 @@ function reviewAccounts(users, { signInsKnown = false, mfa = null, passwordMaxAg
       }
     }
 
-    if (withoutMfa && mfaById.has(user.id) && mfaById.get(user.id).isMfaRegistered === false) {
+    // Never signed in already has its own list: the two must not overlap
+    if (withoutMfa && !(signInsKnown && !last) && mfaById.has(user.id) && mfaById.get(user.id).isMfaRegistered === false) {
       withoutMfa.push(person(user, 'Sin segundo factor registrado'));
     }
   }

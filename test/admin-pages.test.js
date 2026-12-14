@@ -55,13 +55,14 @@ test('the review finds idle, unprotected, expired and mis-licensed accounts, and
     { id: 'g', displayName: 'Guest', userPrincipalName: 'g#EXT#@x', userType: 'Guest', accountEnabled: true, assignedLicenses: [] },
     { id: 'n', displayName: 'Nuevo', userPrincipalName: 'nuevo@x', accountEnabled: true, assignedLicenses: [{}], createdDateTime: day(200) },
   ];
-  const mfa = [{ id: 'a', isMfaRegistered: false }, { id: 'b', isMfaRegistered: true }, { id: 'c', isMfaRegistered: false }];
+  const mfa = [{ id: 'a', isMfaRegistered: false }, { id: 'b', isMfaRegistered: true }, { id: 'c', isMfaRegistered: false }, { id: 'n', isMfaRegistered: false }];
 
   const review = reviewAccounts(users, { signInsKnown: true, mfa, passwordMaxAgeDays: 90 });
 
   t.is(review.total, 5);
   t.is(review.guests, 1);
   t.deepEqual(review.idle.map(p => [p.name, p.note]), [['Ana', 'Último inicio de sesión hace 120 días'], ['Nuevo', 'Nunca ha iniciado sesión']]);
+  // Nuevo never signed in: listed there, not again as without a second factor
   t.deepEqual(review.withoutMfa.map(p => p.name), ['Ana']);
   t.deepEqual(review.expiredPassword.map(p => p.name), ['Ana']);
   t.deepEqual(review.disabledWithLicense.map(p => p.name), ['Carl']);
@@ -71,6 +72,10 @@ test('the review finds idle, unprotected, expired and mis-licensed accounts, and
   t.is(blind.idle, null);
   t.is(blind.withoutMfa, null);
   t.is(blind.expiredPassword, null);
+
+  // Without sign-in data nobody is known to have never signed in, so nobody is left out
+  const noSignIns = reviewAccounts(users, { signInsKnown: false, mfa });
+  t.deepEqual(noSignIns.withoutMfa.map(p => p.name), ['Ana', 'Nuevo']);
 });
 
 test('license stock says what is running out, named from the catalog', t => {
